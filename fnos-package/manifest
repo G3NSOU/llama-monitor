@@ -1,0 +1,10 @@
+appname               = llama-monitor
+version               = 1.0.0
+display_name          = 模型监控
+desc                  = 查看 llama-server 状态与最近十五分钟日志
+platform              = x86
+source                = thirdparty
+maintainer            = G3NSOU
+distributor           = G3NSOU
+desktop_uidir         = ui
+desktop_applaunchname = llama-monitor.main

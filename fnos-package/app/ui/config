@@ -1,0 +1,13 @@
+{
+  ".url": {
+    "llama-monitor.main": {
+      "title": "模型监控",
+      "icon": "images/icon_{0}.png",
+      "type": "iframe",
+      "protocol": "http",
+      "port": "18083",
+      "url": "/",
+      "allUsers": false
+    }
+  }
+}

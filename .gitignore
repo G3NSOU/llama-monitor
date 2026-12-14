@@ -1,0 +1,7 @@
+/llama-monitor
+/monitor.env
+*.fpk
+*.jsonl
+password.json
+forward-level
+.DS_Store

@@ -1,0 +1,21 @@
+[Unit]
+Description=llama-server status and log monitor
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=llama-monitor
+Group=llama-monitor
+EnvironmentFile=/etc/llama-monitor/monitor.env
+ExecStart=/usr/local/bin/llama-monitor
+StateDirectory=llama-monitor
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+Restart=on-failure
+RestartSec=3s
+
+[Install]
+WantedBy=multi-user.target

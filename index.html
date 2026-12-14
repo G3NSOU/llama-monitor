@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>模型监控 · llama-server</title>
+<style>
+:root{color-scheme:light;--paper:#f3f5f6;--surface:#fff;--ink:#192b30;--sub:#50646a;--line:#dce4e5;--accent:#14594a;--tint:#e5f2ed;--warn:#815216;--error:#a32927;font-family:"PingFang SC","Noto Sans SC",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink)}button,input,select{font:inherit}button,input,select{border:1px solid var(--line);border-radius:8px;color:inherit;background:var(--surface);padding:.62rem .8rem}button{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.42;cursor:default}:focus-visible{outline:3px solid #369e86;outline-offset:2px}[hidden]{display:none!important}
+.shell{min-height:100vh;display:grid;grid-template-columns:208px minmax(0,1fr)}aside{background:#142d2a;color:#e6f1ed;padding:27px 16px;display:flex;flex-direction:column;gap:30px}.brand{display:flex;align-items:center;gap:11px;padding:0 9px;font-weight:700;white-space:nowrap}.brand svg{width:31px;height:31px;flex:none}.brand small{display:block;color:#a9c5bc;font-size:11px;font-weight:400;margin-top:2px}
+nav{display:grid;gap:5px}nav button{text-align:left;border-color:transparent;background:transparent;color:#c0d9d1;padding:10px 13px}nav button[aria-current=page]{background:#295047;color:#fff;border-color:#41695e}aside #account{margin-top:auto;color:#c0d9d1;font-size:12px;padding:0 9px}
+main{padding:clamp(20px,4vw,54px);max-width:1600px;width:100%;margin:0 auto}main>header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:25px}h1{margin:0;font-size:clamp(26px,4vw,36px);letter-spacing:-.035em}h2{margin:0;font-size:17px}p{margin:.65rem 0;line-height:1.5}.sub{color:var(--sub);font-size:13px}.primary{background:var(--accent);border-color:var(--accent);color:#fff}.primary:hover{background:#103e34}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:17px}article,.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px 21px;min-width:0}.card-top,.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.engine{color:var(--sub);font-size:12px}.pill{font-size:12px;padding:4px 9px;border-radius:999px;background:#f8eee0;color:var(--warn);white-space:nowrap}.pill.ready{background:var(--tint);color:var(--accent)}
+article h2{margin:12px 0 16px;overflow-wrap:anywhere}dl{display:grid;grid-template-columns:repeat(3,1fr);margin:0;gap:10px}dt{font-size:12px;color:var(--sub)}dd{margin:4px 0 0;font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}.activity{margin-top:16px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}.activity p{margin:0 0 5px}progress{width:100%;accent-color:var(--accent)}
+.filters,.controls{display:flex;gap:9px;flex-wrap:wrap;align-items:end}.filters{margin:16px 0}.filters label,.setting label,form.access label{display:grid;gap:5px;font-size:13px}.filters .search{flex:1;min-width:155px}.filters input,.filters select,form.access input{width:100%;min-width:0}.loglist{max-height:54vh;min-height:120px;overflow:auto;padding:0;margin:8px 0 15px;list-style:none}.loglist li{display:grid;grid-template-columns:7.7rem 5.2rem minmax(0,1fr);gap:7px 11px;padding:8px 0;border-top:1px solid var(--line);font-size:12px}.loglist li:last-child{border-bottom:1px solid var(--line)}.loglist code{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink);font:12px/1.55 ui-monospace,monospace}.loglist time{font-variant-numeric:tabular-nums;color:var(--sub)}.warn{color:var(--warn)}.error{color:var(--error)}.loglist .empty{display:block;color:var(--sub)}
+.setting{display:grid;gap:14px;max-width:650px}.setting+.setting{margin-top:16px}.setting label{max-width:300px}.message{min-height:20px;color:var(--error);font-size:13px;margin:6px 0}.message.ok{color:var(--accent)}.access-panel{max-width:450px;margin:4vh 0}.access-panel h2{font-size:22px}.access{display:grid;gap:13px}.access button{justify-self:start}.access-panel>p{margin-bottom:17px}
+@media(max-width:740px){.shell{grid-template-columns:1fr}aside{padding:12px 14px;flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px}.brand{padding:0;flex:1}nav{display:flex;gap:2px;flex-wrap:wrap}nav button{padding:7px 9px}aside #account{display:none}main{padding:20px}main>header{margin-bottom:16px}}
+@media(max-width:490px){.loglist li{grid-template-columns:auto 1fr}.loglist code{grid-column:1/-1}.filters,.controls{gap:6px}article,.panel{padding:16px}}
+</style>
+<div class="shell">
+  <aside>
+    <div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#337665"/><path d="M8 21h3l3-9 4 12 3-7h3" stroke="#e5f6ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div>模型监控<small>llama-server</small></div></div>
+    <nav aria-label="监控导航">
+      <button data-view="overview" aria-current="page">运行概览</button>
+      <button data-view="journal">原始日志</button>
+      <button data-view="settings">设置</button>
+    </nav>
+    <span id="account"></span>
+  </aside>
+  <main>
+    <header><h1 id="heading">运行概览</h1><span class="sub" id="updated" role="status">正在连接</span></header>
+    <section id="access-panel" class="panel access-panel" hidden>
+      <h2 id="access-title"></h2><p class="sub" id="access-description"></p>
+      <form id="access-form" class="access">
+        <label>日志密码 <input id="access-password" type="password" required maxlength="256"></label>
+        <label id="confirm-row" hidden>再输入一次 <input id="access-confirm" type="password" autocomplete="new-password" maxlength="256"></label>
+        <button class="primary" id="access-submit">登录</button>
+      </form>
+      <p class="message" id="access-message" role="status"></p>
+    </section>
+    <section id="overview" class="cards" aria-label="模型状态"></section>
+    <section id="journal" class="panel" hidden>
+      <div class="panel-head"><h2>最近 15 分钟</h2><span id="log-status" class="sub" role="status"></span></div>
+      <div class="filters">
+        <label>模型<select id="source"><option value="">全部模型</option><option value="gpu">GPU · 生成</option><option value="cpu">CPU · 向量</option></select></label>
+        <label>级别<select id="level"><option value="">全部级别</option><option value="error">错误</option><option value="warn">警告</option><option value="info">信息</option><option value="debug">调试</option><option value="other">无级别</option></select></label>
+        <label class="search">搜索<input id="search" type="search" placeholder="任务编号或关键字"></label>
+        <button id="export" class="primary">导出筛选结果</button><button id="export-all">导出全部</button>
+      </div>
+      <ul id="logs" class="loglist" aria-label="原始日志"></ul>
+      <div class="controls"><button id="newer">上一页</button><button id="older">下一页</button></div>
+    </section>
+    <section id="settings" hidden>
+      <form class="panel setting" id="forward-form">
+        <h2>Regisseur 日志转发</h2>
+        <label>转发级别<select id="forward"><option value="error">仅错误</option><option value="warn">错误和警告</option><option value="off">关闭</option></select></label>
+        <span class="sub">正常缓存淘汰只保留在原始日志中。</span>
+        <div class="controls"><button class="primary">保存</button><span id="forward-result" class="message" role="status"></span></div>
+      </form>
+      <form class="panel setting" id="password-form">
+        <h2>修改访问密码</h2>
+        <label>当前密码<input id="current-password" type="password" autocomplete="current-password" required maxlength="256"></label>
+        <label>新密码<input id="new-password" type="password" autocomplete="new-password" required minlength="8" maxlength="256"></label>
+        <label>确认新密码<input id="new-confirm" type="password" autocomplete="new-password" required minlength="8" maxlength="256"></label>
+        <div class="controls"><button class="primary">保存密码</button><button id="logout" type="button">退出登录</button><span id="password-result" class="message" role="status"></span></div>
+      </form>
+    </section>
+  </main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const states = {ready:'就绪',loading:'加载中',offline:'离线',checking:'采样中',unavailable:'不可用'};
+const labels = {error:'错误',warn:'警告',info:'信息',debug:'调试',other:'无级别'};
+const views = {overview:'运行概览',journal:'原始日志',settings:'设置'};
+let view = 'overview', token = '', access = {configured:true};
+let page = 0, requestID = 0, fingerprint = '', debounce;
+try { token = sessionStorage.getItem('monitor-session') || ''; } catch (_) {}
+function keepToken(value) {
+  token = value;
+  try { sessionStorage.setItem('monitor-session',value); } catch (_) {}
+}
+function el(tag,text,cls) {
+  const n=document.createElement(tag);
+  if(text!=null)n.textContent=text;
+  if(cls)n.className=cls;
+  return n;
+}
+function message(id,text,ok=false){
+  $(id).textContent=text;
+  $(id).className='message'+(ok?' ok':'');
+}
+async function api(path,options={}){
+  const headers={...(token?{Authorization:'Bearer '+token}:{}),...options.headers};
+  return fetch('/api/v1/'+path,{cache:'no-store',...options,headers});
+}
+function json(body,method='POST'){
+  return {method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+}
+async function checkAccess(){
+  try{
+    const r=await api('access');
+    if(!r.ok) throw Error();
+    access=await r.json();
+    if(!access.authenticated)keepToken('');
+    paintView();
+  }catch(_){
+    $('updated').textContent='采集接口暂不可达';
+  }
+}
+function paintView(){
+  const locked=(!access.configured&&access.setupAllowed)||(view!=='overview'&&!access.authenticated);
+  for(const id of Object.keys(views))$(id).hidden=locked||id!==view;
+  $('access-panel').hidden=!locked;
+  $('heading').textContent=locked&&!access.configured?'首次设置':views[view];
+  $('account').textContent=access.authenticated?'日志已解锁':'原始日志需要密码';
+  for(const b of document.querySelectorAll('nav button')){
+    if(b.dataset.view===view)b.setAttribute('aria-current','page');
+    else b.removeAttribute('aria-current');
+  }
+  if(!locked) return;
+  const setup=!access.configured;
+  $('access-title').textContent=setup?'创建日志访问密码':'解锁日志';
+  $('access-description').textContent=setup?(access.setupAllowed?'密码由你设置，至少 8 个字符。':'请在管理用 Mac 上完成首次设置。'):'登录后可查看、导出原始日志和修改转发规则。';
+  $('access-form').hidden=setup&&!access.setupAllowed;
+  $('confirm-row').hidden=!setup;
+  $('access-password').autocomplete=setup?'new-password':'current-password';
+  $('access-submit').textContent=setup?'设置密码':'登录';
+}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{
+  view=b.dataset.view;
+  message('access-message','');
+  paintView();
+  if(access.authenticated&&view==='journal'){page=0;fingerprint='';refreshLogs();}
+  if(access.authenticated&&view==='settings')loadForward();
+};
+$('access-form').onsubmit=async e=>{
+  e.preventDefault();
+  const setup=!access.configured,password=$('access-password').value;
+  if(setup&&password!==$('access-confirm').value){message('access-message','两次输入的密码不一致');return;}
+  try{
+    const r=await api('access/'+(setup?'setup':'login'),json({password}));
+    if(!r.ok){message('access-message',(await r.text()).trim());return;}
+    keepToken((await r.json()).token);
+    e.target.reset();
+    if(setup&&view==='overview')view='journal';
+    await checkAccess();
+    if(view==='journal')refreshLogs();
+    if(view==='settings')loadForward();
+  }catch(_){message('access-message','连接失败，请重试');}
+};
+function modelCard(m){
+  const card=el('article'),head=el('div',null,'card-top');
+  head.append(el('span',m.device==='gpu'?'GPU · 文本生成':'CPU · 向量嵌入','engine'),
+    el('span',states[m.state]||m.state,'pill '+m.state));
+  const dl=el('dl');
+  for(const [key,value] of [['处理中',m.active],['队列',m.queue],['已结束任务',m.completed]]){
+    const item=el('div');item.append(el('dt',key),el('dd',value??'—'));dl.append(item);
+  }
+  card.append(head,el('h2',m.id),dl);
+  const activity=el('div',null,'activity');
+  for(const task of m.tasks){
+    if(task.generated>0){
+      activity.append(el('p','任务 #'+task.id+' · 已生成 '+task.generated+' token'+(task.speed==null?'':' · '+task.speed.toFixed(1)+' tok/s')));
+    }else{
+      activity.append(el('p','任务 #'+task.id+' · 输入 '+task.input+(task.total?' / '+task.total:'')+' token'));
+      if(task.total){
+        const bar=el('progress');bar.max=task.total;bar.value=task.input;
+        bar.setAttribute('aria-label','输入处理进度');activity.append(bar);
+      }
+    }
+  }
+  if(!m.tasks.length)activity.append(el('p',m.state==='ready'&&m.active===0?'当前空闲':'等待任务状态','sub'));
+  card.append(activity);
+  return card;
+}
+async function refreshStatus(){
+  try{
+    const response=await api('status',{signal:AbortSignal.timeout(3500)});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(data.version!==1)throw Error();
+    $('overview').replaceChildren(...data.models.map(modelCard));
+    const times=data.models.map(m=>Date.parse(m.sampled)).filter(v=>v>0);
+    $('updated').textContent=times.length?'更新于 '+new Date(Math.min(...times)).toLocaleTimeString():'等待采样';
+  }catch(_){$('updated').textContent='采集接口暂不可达';}
+  finally{setTimeout(refreshStatus,2500);}
+}
+function filters(){
+  const p=new URLSearchParams();
+  for(const id of ['source','level','search'])if($(id).value.trim())p.set(id==='search'?'q':id,$(id).value.trim());
+  return p;
+}
+async function refreshLogs(){
+  if(!token||view!=='journal')return;
+  const id=++requestID,p=filters();p.set('page',page);
+  try{
+    const r=await api('logs?'+p);
+    if(id!==requestID)return;
+    if(r.status===401){await checkAccess();return;}
+    if(!r.ok)throw Error();
+    const data=await r.json();
+    if(id!==requestID)return;
+    page=data.page;
+    $('newer').disabled=!page;
+    $('older').disabled=(page+1)*250>=data.total;
+    $('log-status').textContent=data.total+' 条 · 第 '+(page+1)+' 页 · '+(data.disk?'磁盘留存':'内存留存')+(data.capped?' · 已达容量上限':'');
+    const key=JSON.stringify(data.rows);
+    if(fingerprint===key)return;
+    fingerprint=key;
+    $('logs').replaceChildren(...data.rows.map(row=>{
+      const li=el('li'),d=new Date(row.time);
+      li.append(el('time',d.toLocaleTimeString()+'.'+String(d.getMilliseconds()).padStart(3,'0')),
+        el('span',row.source.toUpperCase()+' · '+(labels[row.level]||row.level),row.level),
+        el('code',row.raw));
+      return li;
+    }));
+    if(!data.rows.length)$('logs').append(el('li','暂无匹配日志','empty'));
+  }catch(_){if(id===requestID)$('log-status').textContent='日志读取失败';}
+}
+for(const id of ['source','level','search'])$(id).addEventListener(id==='search'?'input':'change',()=>{
+  page=0;clearTimeout(debounce);debounce=setTimeout(refreshLogs,180);
+});
+$('newer').onclick=()=>{page=Math.max(0,page-1);refreshLogs();};
+$('older').onclick=()=>{page++;refreshLogs();};
+async function downloadLogs(all){
+  const p=all?new URLSearchParams():filters();p.set('format','jsonl');
+  try{
+    const r=await api('logs?'+p);if(!r.ok)throw Error();
+    const url=URL.createObjectURL(await r.blob()),a=el('a');
+    a.href=url;a.download='llama-server-'+new Date().toISOString().replace(/[:.]/g,'-')+'.jsonl';
+    a.click();setTimeout(()=>URL.revokeObjectURL(url),3000);
+  }catch(_){$('log-status').textContent='导出失败';}
+}
+$('export').onclick=()=>downloadLogs(false);
+$('export-all').onclick=()=>downloadLogs(true);
+async function loadForward(){
+  try{
+    const r=await api('log-forwarding');
+    if(r.status===401){await checkAccess();return;}
+    if(!r.ok)throw Error();
+    $('forward').value=(await r.json()).level;
+  }catch(_){message('forward-result','读取设置失败');}
+}
+$('forward-form').onsubmit=async e=>{
+  e.preventDefault();
+  try{
+    const r=await api('log-forwarding',json({level:$('forward').value},'PUT'));
+    message('forward-result',r.ok?'已保存':'保存失败',r.ok);
+  }catch(_){message('forward-result','保存失败');}
+};
+$('password-form').onsubmit=async e=>{
+  e.preventDefault();
+  const password=$('new-password').value;
+  if(password!==$('new-confirm').value){message('password-result','两次输入的新密码不一致');return;}
+  try{
+    const r=await api('access/change',json({password,current:$('current-password').value}));
+    if(!r.ok){message('password-result',(await r.text()).trim());return;}
+    keepToken((await r.json()).token);
+    e.target.reset();
+    message('password-result','密码已修改，其他会话已退出',true);
+  }catch(_){message('password-result','修改失败');}
+};
+$('logout').onclick=async()=>{
+  try{await api('access/logout',{method:'POST'});}catch(_){}
+  keepToken('');$('logs').replaceChildren();fingerprint='';await checkAccess();
+};
+setInterval(()=>{if(page===0)refreshLogs();},4000);
+checkAccess();
+refreshStatus();
+</script>
